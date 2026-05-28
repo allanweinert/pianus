@@ -1,0 +1,13 @@
+# Dependências
+node_modules/
+
+# Configuração local do Claude Code (não vai pro servidor)
+.claude/
+
+# Sistemas operacionais
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*

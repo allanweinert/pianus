@@ -1,0 +1,20 @@
+{
+  "name": "Pianus – Treinamento Visual de Notas",
+  "short_name": "Pianus",
+  "description": "Editor de partituras para piano com teclado virtual e reconhecimento de voz",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#0d0d1a",
+  "theme_color": "#0d0d1a",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["music", "education"]
+}

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pianus – Treinamento Visual de Notas</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0d0d1a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Pianus" />
+  <link rel="apple-touch-icon" href="icons/icon.svg" />
+
+  <!-- Estilos -->
+  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- VexFlow (deve carregar antes dos módulos JS) -->
+  <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
+</head>
+<body>
+
+<!-- ── Header ──────────────────────────────────────────────────────────────── -->
+<header>
+  <div class="logo">PIANUS</div>
+  <span id="song-name-display" class="song-name-pill" onclick="cmdSave()" title="Clique para salvar">Nova partitura</span>
+
+  <button id="play-btn" onclick="togglePlay()" title="Reproduzir partitura">▶</button>
+  <div class="bpm-wrap">
+    <label for="bpm-input">BPM</label>
+    <input type="number" id="bpm-input" min="20" max="300" value="72" onchange="playback.bpm=+this.value">
+  </div>
+
+  <div class="sep"></div>
+
+  <span class="hdr-label">Entrada:</span>
+  <button class="btn active" id="btn-treble" onclick="setClef('treble',this)">Clave de Sol</button>
+  <button class="btn"        id="btn-bass"   onclick="setClef('bass',this)"  >Clave de Fá</button>
+
+  <div class="sep"></div>
+
+  <span class="hdr-label">Compasso:</span>
+  <button class="btn ts-btn active" onclick="setTimeSig(4,4,this)">4/4</button>
+  <button class="btn ts-btn"        onclick="setTimeSig(3,4,this)">3/4</button>
+  <button class="btn ts-btn"        onclick="setTimeSig(2,4,this)">2/4</button>
+  <button class="btn ts-btn"        onclick="setTimeSig(6,8,this)">6/8</button>
+
+  <div class="hdr-mic">
+    <button id="mic-btn" onclick="toggleMic()" title="Ativar microfone">🎤</button>
+    <span id="mic-status">Parado</span>
+  </div>
+</header>
+
+<!-- ── Menu bar ─────────────────────────────────────────────────────────────── -->
+<nav class="menu-bar" id="menu-bar">
+
+  <!-- Arquivo -->
+  <div class="menu-item" id="mi-arquivo">
+    <button class="menu-btn" onclick="toggleMenu('mi-arquivo')">📁 Arquivo</button>
+    <div class="menu-dropdown">
+      <button class="menu-opt" onclick="cmdNew()">
+        <span class="sym">✦</span> Nova partitura
+      </button>
+      <hr class="menu-sep">
+      <button class="menu-opt" onclick="cmdSave()">
+        <span class="sym">💾</span> Salvar
+        <small style="color:var(--muted);margin-left:auto">Ctrl+S</small>
+      </button>
+      <button class="menu-opt" onclick="cmdOpen()">
+        <span class="sym">📂</span> Abrir
+      </button>
+      <button class="menu-opt" onclick="cmdRename()">
+        <span class="sym">✏️</span> Renomear
+      </button>
+      <button class="menu-opt" onclick="cmdDelete()">
+        <span class="sym">🗑</span> Excluir
+      </button>
+      <hr class="menu-sep">
+      <button class="menu-opt" onclick="cmdExportJSON()">
+        <span class="sym">⬇️</span> Exportar JSON
+      </button>
+      <button class="menu-opt" onclick="cmdImportJSON()">
+        <span class="sym">⬆️</span> Importar JSON
+      </button>
+    </div>
+  </div>
+
+  <!-- Figuras Rítmicas -->
+  <div class="menu-item" id="mi-figuras">
+    <button class="menu-btn" onclick="toggleMenu('mi-figuras')">♩ Figuras Rítmicas</button>
+    <div class="menu-dropdown">
+      <div class="menu-subgroup">Notas</div>
+      <button class="menu-opt"    id="dur-w"  onclick="setDuration('w')"> <span class="sym">𝅜</span> Semibreve <small>(4 t.)</small></button>
+      <button class="menu-opt"    id="dur-h"  onclick="setDuration('h')"> <span class="sym">𝅗𝅥</span> Mínima <small>(2 t.)</small></button>
+      <button class="menu-opt on" id="dur-q"  onclick="setDuration('q')"> <span class="sym">♩</span> Semínima <small>(1 t.)</small></button>
+      <button class="menu-opt"    id="dur-8"  onclick="setDuration('8')"> <span class="sym">♪</span> Colcheia <small>(½ t.)</small></button>
+      <button class="menu-opt"    id="dur-16" onclick="setDuration('16')"><span class="sym">♬</span> Semicolcheia <small>(¼ t.)</small></button>
+      <button class="menu-opt"    id="dur-32" onclick="setDuration('32')"><span class="sym">♫</span> Fusa <small>(⅛ t.)</small></button>
+      <hr class="menu-sep">
+      <div class="menu-subgroup">Pontuadas</div>
+      <button class="menu-opt" id="dur-hd" onclick="setDuration('hd')"><span class="sym">𝅗𝅥.</span> Mínima pont. <small>(3 t.)</small></button>
+      <button class="menu-opt" id="dur-qd" onclick="setDuration('qd')"><span class="sym">♩.</span> Semínima pont. <small>(1½ t.)</small></button>
+      <button class="menu-opt" id="dur-8d" onclick="setDuration('8d')"><span class="sym">♪.</span> Colcheia pont. <small>(¾ t.)</small></button>
+      <hr class="menu-sep">
+      <div class="menu-subgroup">Pausas</div>
+      <button class="menu-opt" onclick="insertRest()"><span class="sym">𝄻</span> Pausa (duração atual)</button>
+    </div>
+  </div>
+
+  <!-- Pedais -->
+  <div class="menu-item" id="mi-pedais">
+    <button class="menu-btn" onclick="toggleMenu('mi-pedais')">Pedais</button>
+    <div class="menu-dropdown">
+      <button class="menu-opt" onclick="applyAnnotation('ped')"      ><span class="sym">𝒫</span> Sustentação (Ped.)</button>
+      <button class="menu-opt" onclick="applyAnnotation('ped-stop')" ><span class="sym">✤</span> Soltar pedal</button>
+      <button class="menu-opt" onclick="applyAnnotation('sost')"     ><span class="sym">𝑆</span> Sostenuto (Sost.)</button>
+      <hr class="menu-sep">
+      <button class="menu-opt" onclick="applyAnnotation('una-corda')"><span class="sym">𝑢</span> Una Corda</button>
+      <button class="menu-opt" onclick="applyAnnotation('tre-corde')"><span class="sym">𝑡</span> Tre Corde</button>
+    </div>
+  </div>
+
+  <!-- Dedilhado & Mãos -->
+  <div class="menu-item" id="mi-ded">
+    <button class="menu-btn" onclick="toggleMenu('mi-ded')">Dedilhado &amp; Mãos</button>
+    <div class="menu-dropdown">
+      <div class="menu-subgroup">Dedilhado</div>
+      <button class="menu-opt" onclick="applyAnnotation('f1')"><span class="sym">①</span> Polegar (1)</button>
+      <button class="menu-opt" onclick="applyAnnotation('f2')"><span class="sym">②</span> Indicador (2)</button>
+      <button class="menu-opt" onclick="applyAnnotation('f3')"><span class="sym">③</span> Médio (3)</button>
+      <button class="menu-opt" onclick="applyAnnotation('f4')"><span class="sym">④</span> Anelar (4)</button>
+      <button class="menu-opt" onclick="applyAnnotation('f5')"><span class="sym">⑤</span> Mínimo (5)</button>
+      <hr class="menu-sep">
+      <div class="menu-subgroup">Mão</div>
+      <button class="menu-opt" onclick="applyAnnotation('md')"><span class="sym">▷</span> m.d. — Mão direita</button>
+      <button class="menu-opt" onclick="applyAnnotation('ms')"><span class="sym">◁</span> m.s. — Mão esquerda</button>
+      <button class="menu-opt" onclick="applyAnnotation('rh')"><span class="sym">▷</span> R.H. — Right Hand</button>
+      <button class="menu-opt" onclick="applyAnnotation('lh')"><span class="sym">◁</span> L.H. — Left Hand</button>
+    </div>
+  </div>
+
+  <!-- Extensão -->
+  <div class="menu-item" id="mi-ext">
+    <button class="menu-btn" onclick="toggleMenu('mi-ext')">Extensão</button>
+    <div class="menu-dropdown">
+      <button class="menu-opt" onclick="applyAnnotation('8va')" ><span class="sym">↑</span> 8va — Oitava acima</button>
+      <button class="menu-opt" onclick="applyAnnotation('8vb')" ><span class="sym">↓</span> 8vb — Oitava abaixo</button>
+      <button class="menu-opt" onclick="applyAnnotation('15ma')"><span class="sym">⇑</span> 15ma — Duas oitavas acima</button>
+    </div>
+  </div>
+
+  <!-- Texturas -->
+  <div class="menu-item" id="mi-tex">
+    <button class="menu-btn" onclick="toggleMenu('mi-tex')">Texturas</button>
+    <div class="menu-dropdown">
+      <button class="menu-opt" onclick="applyAnnotation('slur')"     ><span class="sym">⌢</span> Ligadura (slur)</button>
+      <button class="menu-opt" onclick="applyAnnotation('arpeggio')" ><span class="sym">〜</span> Arpejo (linha ondulada)</button>
+      <button class="menu-opt" onclick="applyAnnotation('glissando')"><span class="sym">∿</span> Glissando</button>
+      <button class="menu-opt" onclick="applyAnnotation('tremolo')"  ><span class="sym">≋</span> Trêmolo</button>
+    </div>
+  </div>
+
+</nav>
+
+<!-- ── Conteúdo principal ────────────────────────────────────────────────────── -->
+<main>
+  <div class="score-card">
+
+    <!-- Barra de seleção de nota -->
+    <div id="sel-bar">
+      <span class="sel-label" id="sel-info">—</span>
+      <button class="sel-del"    onclick="deleteSelected()">🗑 Excluir</button>
+      <button class="sel-cancel" onclick="clearSelection()" title="Fechar">✕</button>
+    </div>
+
+    <!-- Ações da partitura -->
+    <div class="score-actions">
+      <button class="btn ghost" onclick="clearAll()">🗑 Limpar</button>
+      <button class="btn ghost" onclick="insertRest()">𝄽 Pausa</button>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:7px;">
+        <button class="btn ghost" id="autoscroll-btn" onclick="toggleAutoScroll()">⏩ Rolar</button>
+        <input type="range" id="scroll-speed" min="5" max="300" value="50"
+          style="width:68px;accent-color:var(--accent);" title="Velocidade de rolagem"
+          oninput="autoScrollSpeed=+this.value;document.getElementById('scroll-spd-lbl').textContent=this.value">
+        <span id="scroll-spd-lbl" style="font-size:.68rem;color:var(--muted);min-width:26px;">50</span>
+      </div>
+    </div>
+
+    <!-- Partitura SVG -->
+    <div class="score-scroll">
+      <div id="score-container"></div>
+    </div>
+
+  </div>
+</main>
+
+<!-- ── Rodapé piano (fixo) ───────────────────────────────────────────────────── -->
+<div class="piano-footer">
+  <div class="piano-ctrl-bar">
+    <button class="piano-toggle-btn" id="piano-toggle-btn" onclick="togglePiano()">▼ Esconder teclado</button>
+    <span class="sep"></span>
+    <span class="hdr-label" style="font-size:.75rem;color:var(--muted)">Teclado:</span>
+    <button class="btn ghost" style="padding:4px 10px;font-size:.78rem;" onclick="expandPianoDown()" title="Adicionar oitava abaixo">↓ +8va</button>
+    <button class="btn ghost" style="padding:4px 10px;font-size:.78rem;" onclick="shrinkPianoDown()" title="Remover oitava abaixo">↓ −8va</button>
+    <button class="btn ghost" style="padding:4px 10px;font-size:.78rem;" onclick="shrinkPianoUp()"   title="Remover oitava acima">↑ −8va</button>
+    <button class="btn ghost" style="padding:4px 10px;font-size:.78rem;" onclick="expandPianoUp()"   title="Adicionar oitava acima">↑ +8va</button>
+  </div>
+  <div class="piano-wrap" id="piano-wrap-div">
+    <div id="piano"></div>
+  </div>
+  <div class="piano-zoom-float" id="zoom-labels-float" style="left:12px;right:auto;">
+    <button class="zoom-btn" onclick="zoomLabels(-0.1)" title="Diminuir letras">−</button>
+    <span class="zoom-label">Aa</span>
+    <button class="zoom-btn" onclick="zoomLabels(+0.1)" title="Aumentar letras">+</button>
+  </div>
+  <div class="piano-zoom-float" id="zoom-piano-float">
+    <button class="zoom-btn" onclick="zoomPiano(-0.1)" title="Diminuir teclado">−</button>
+    <span class="zoom-label">Zoom</span>
+    <button class="zoom-btn" onclick="zoomPiano(+0.1)" title="Aumentar teclado">+</button>
+  </div>
+</div>
+
+<!-- ── Overlays globais ──────────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="modal-overlay" onclick="handleOverlayClick(event)">
+  <div class="modal-box" id="modal-box"></div>
+</div>
+<div class="pianus-toast" id="pianus-toast"></div>
+<input type="file" id="import-json-input" accept=".json,application/json"
+  style="display:none" onchange="handleImportFile(event)">
+
+<!-- ── Módulos JavaScript (carregam em ordem, após o DOM) ───────────────────── -->
+<script defer src="js/constants.js"></script>
+<script defer src="js/state.js"></script>
+<script defer src="js/audio.js"></script>
+<script defer src="js/ui.js"></script>
+<script defer src="js/score.js"></script>
+<script defer src="js/editor.js"></script>
+<script defer src="js/piano.js"></script>
+<script defer src="js/playback.js"></script>
+<script defer src="js/speech.js"></script>
+<script defer src="js/file.js"></script>
+<script defer src="js/app.js"></script>
+
+</body>
+</html>

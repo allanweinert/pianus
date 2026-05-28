@@ -1,0 +1,15 @@
+{
+  "name": "pianus",
+  "version": "1.0.0",
+  "description": "Treinamento Visual de Notas para Piano",
+  "scripts": {
+    "start": "serve . --listen $PORT",
+    "dev":   "serve . --listen 5500"
+  },
+  "dependencies": {
+    "serve": "^14.2.4"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
